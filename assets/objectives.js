@@ -121,7 +121,7 @@ window.LabelNotesCourse = {
   },
   capstone: {
     title: 'Final label check',
-    assessmentVersion: '20261128-3',
+    assessmentVersion: '20261210-4',
     timeLimitSeconds: null,
     suggestedMinutes: 10,
     thresholds: { secure: 0.8, developing: 0.5 },

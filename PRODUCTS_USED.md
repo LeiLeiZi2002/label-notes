@@ -168,8 +168,14 @@ The lesson uses the ingredient panel for the exact pudding variety in the manufa
 
 | Station | U.S. product and ingredient source | Package image source |
 | --- | --- | --- |
-| Bakery shelf | [Pepperidge Farm Farmhouse Butter Hamburger Buns](https://www.pepperidgefarm.com/product/farmhouse-butter-buns/) · [Full ingredient list, 18 oz](https://www.heb.com/product-detail/pepperidge-farm-farmhouse-butter-hamburger-buns/4040007) | [H-E-B 18 oz front](https://images.heb.com/is/image/HEBGrocery/004040007-1?wid=1400&hei=1400) |
-| Drink mix aisle | [Kool-Aid Singles Sugar-Sweetened Tropical Punch](https://www.kraftheinz.com/koolaid/products/00043000003688-singles-sugar-sweetened-tropical-punch-powdered-soft-drink) | [Kraft Heinz product photo](https://res.cloudinary.com/kraft-heinz-whats-cooking-ca/image/upload/f_jpg/q_90/c_limit,w_1600/v1/dxp-images/brands/products/00043000003688-singles-sugar-sweetened-tropical-punch-powdered-soft-drink/marketing-view-color-front_5934a9ecc8cd17fb068df2f9067a36aba9d09f8c_864c9a1822d26ce24bf94c29ebc4c04c) |
-| Iced tea cooler | [Peace Tea Razzleberry, 16 fl oz](https://www.coca-cola.com/us/en/brands/peace-tea) | [Coca-Cola pack shot](https://www.coca-cola.com/content/dam/onexp/us/en/brands/peace-tea/packshots/2025-razzleberry-packshot-16oz.png) |
+| Bakery shelf | [Pepperidge Farm Farmhouse Butter Hamburger Buns, 8 buns, 18 oz](https://www.heb.com/product-detail/pepperidge-farm-farmhouse-butter-hamburger-buns/4040007) | [H-E-B 18 oz front](https://images.heb.com/is/image/HEBGrocery/004040007-1?wid=1400&hei=1400) |
+| Drink mix aisle | [Kool-Aid Singles Sugar-Sweetened Tropical Punch, 0.55 oz packet](https://www.kraftheinz.com/koolaid/products/00043000003688-singles-sugar-sweetened-tropical-punch-powdered-soft-drink) | [Kraft Heinz product photo](https://res.cloudinary.com/kraft-heinz-whats-cooking-ca/image/upload/f_jpg/q_90/c_limit,w_1600/v1/dxp-images/brands/products/00043000003688-singles-sugar-sweetened-tropical-punch-powdered-soft-drink/marketing-view-color-front_5934a9ecc8cd17fb068df2f9067a36aba9d09f8c_864c9a1822d26ce24bf94c29ebc4c04c) |
+| Iced tea cooler | [Coca-Cola: Peace Tea Razzleberry, 16 fl oz ingredients](https://www.coca-cola.com/us/en/brands/peace-tea#:~:text=Serving%20Size%201%20Can%20(16%20fl%20oz)) · [Cash Wise 16 oz listing](https://shop.cashwise.com/store/cash-wise-foods/products/63789849-peace-tea-tea-razzleberry-16-fl-oz) | [16 oz can front with size marker](https://www.instacart.com/assets/domains/product-image/file/large_686986e9-11e0-49b4-8399-592b7eb209db.jpg) |
 
-Front photos show the exact product used in each station. Expand “Show ingredient list as text” to read the sourced ingredient list.
+The bun station uses the H-E-B 18 oz package and its ingredient listing. The front reads “Made with Real Butter.” The list names DATEM, monoglycerides, and sodium stearoyl lactylate, pairs calcium propionate with sorbic acid, and names annatto and turmeric extracts for color.
+
+Kraft Heinz lists the Tropical Punch packet as 0.55 oz. “Sugar-Sweetened” is wording from its product title. The packet photo says “Tropical Punch” and “Artificial Flavor.” The ingredient list identifies sugar and fructose, acesulfame potassium and sucralose, Red 40 and Blue 1, and BHA for freshness.
+
+The iced-tea station uses the 16 fl oz Razzleberry package. The 23 fl oz version on Coca-Cola’s page has a different ingredient list. Questions use the 16 fl oz list, including its “natural flavors” entry and the “to protect taste” group. The retail front identifies the 16 oz package. [Target listing for the same size and UPC 049000557695](https://www.target.com/p/-/A-94159962).
+
+Expand “Show ingredient list as text” at each station to read its ingredient list.

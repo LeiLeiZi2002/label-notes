@@ -325,7 +325,10 @@
       if (q.fictional) group.append(el('p', 'Practice label', 'eyebrow'));
       const multiple = q.maxSelections !== 1 && opts.filter((o) => o.correct).length > 1;
       const hint = q.selectionHint || (multiple ? 'Select all that apply.' : 'Choose one.');
-      group.append(el('p', `${hint}${multiple ? ' Extra selections lose credit.' : ''}`, 'selection-hint'));
+      const scoring = q.allOrNothing
+        ? ' Earn credit only if you select every correct item and no others.'
+        : ' Extra selections lose credit.';
+      group.append(el('p', hint + (multiple ? scoring : ''), 'selection-hint'));
       const list = el('div', undefined, `label-tokens${q.display === 'passage' ? ' passage-tokens' : ' ingredient-list'}`);
       list.setAttribute('role', 'group');
       list.setAttribute('aria-label', q.display === 'passage' ? 'Select a statement' : 'Select ingredients');
@@ -422,7 +425,10 @@
     }
     const result = grade(q, answer),
       box = el('div', undefined, 'question-feedback');
-    const label = result.correct ? 'Correct' : !result.answered ? 'Not answered' : result.earned > 0 ? 'Partly correct' : 'Review';
+    const chosen = new Set(result.values);
+    const exactSelection = !root && q.type === 'label-select' && q.allOrNothing && result.expected.length > 1;
+    const someCorrect = result.earned > 0 || (exactSelection && result.expected.some((id) => chosen.has(id)));
+    const label = result.correct ? 'Correct' : !result.answered ? 'Not answered' : someCorrect ? 'Partly correct' : 'Review';
     box.dataset.feedbackId = q.id;
     box.append(
       el('p', result.total ? `${label} · ${result.earned} / ${result.total} points` : label, 'feedback-score'),
@@ -433,11 +439,15 @@
     const explanation = q.explanation || options(q).filter((o) => o.correct).map((o) => o.feedback || o.note).join(' ');
     if (explanation) box.append(el('p', explanation));
     const list = el('ul', undefined, 'option-feedback');
-    const chosen = new Set(result.values);
     options(q).forEach((o) => {
       const li = el('li');
+      let optionStatus = o.correct ? 'Correct option' : 'Not the answer';
+      if (exactSelection && result.answered) {
+        if (o.correct) optionStatus = chosen.has(o.id) ? 'Selected correctly' : 'Missed correct option';
+        else if (chosen.has(o.id)) optionStatus = 'Selected in error';
+      }
       li.append(
-        html('strong', `${o.text} — ${o.correct ? 'Correct option' : 'Not the answer'}`),
+        html('strong', `${o.text} — ${optionStatus}`),
         el('p', o.feedback || o.note || q.explanation || ''),
       );
       list.append(li);
