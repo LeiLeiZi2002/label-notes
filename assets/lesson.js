@@ -47,6 +47,7 @@
     pager.prepend(hint);
     next.addEventListener('click', markRead);
   }
+  document.querySelector('[data-basics-next]')?.addEventListener('click', markRead);
 
   function sectionFor(id) {
     return document.getElementById(id)?.closest('[data-lesson-step]');
@@ -79,7 +80,7 @@
     }
     reviewReturn.hidden = !reviewQuestion;
     quickReference?.showChallengeHint(step.id === 'try-new-label');
-    if (chapter && pager) window.LabelNotesProgress?.visit(chapter, id);
+    if (chapter) progress?.visit(chapter, id);
     // 回看链接可以指向步骤内的内容，旧的阅读位置仍然可用。
     for (let node = target; node && node !== step; node = node.parentElement) {
       if (node.matches('details')) node.open = true;

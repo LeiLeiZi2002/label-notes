@@ -2,6 +2,7 @@
 (() => {
   const schemaVersion = 4;
   const key = `label-notes-course-v${schemaVersion}`;
+  const introduction = 'label-basics';
   const chapters = ['preservatives', 'antioxidants', 'texture', 'sweeteners-flavors', 'colors'];
   let memory = { version: schemaVersion, assessments: {}, visits: {}, practice: {}, warmups: {} };
   let persistent = true;
@@ -33,6 +34,20 @@
   const firstCompleted = record => record?.firstCompleted || [record?.first, record?.latest].find(finished);
   const completion = record => record?.completion || firstCompleted(record);
   const completionScore = ({ earned, total }) => ({ earned, total });
+  function baseline(data = read()) {
+    const record = data.assessments.pretest;
+    return [record, ...(record?.history || [])].map(firstCompleted)
+      .find(attempt => attempt?.validBaseline === true) ?? null;
+  }
+  const startedChapters = data => chapters.some(id => data.visits[id] || data.assessments[id]);
+  const startedLearning = data => data.visits[introduction] || startedChapters(data)
+    || Object.keys(data.readSteps || {}).length || Object.keys(data.practice).length
+    || Object.keys(data.warmups).length || data.assessments.capstone;
+  function canEstablishBaseline(data = read()) {
+    const record = data.assessments.pretest;
+    // Existing scores are kept, but a legacy record cannot tell us if its answers were revealed.
+    return !startedLearning(data) && !baseline(data) && (!record || record.answersReviewed === false);
+  }
   function complete(id, result) {
     const data = read();
     const previous = data.assessments[id];
@@ -43,42 +58,59 @@
       const { history: older, ...archived } = previous;
       history.push(archived);
     }
-    const done = (!revised && completion(previous)) || (finished(result) && result);
+    const completeAttempt = finished(result);
+    if (id === 'pretest') {
+      const { baselineCandidate, ...attempt } = result;
+      result = {
+        ...attempt,
+        validBaseline: baselineCandidate === true && canEstablishBaseline(data)
+          && Boolean(completeAttempt) && result.outcomes.length === 9,
+      };
+    }
+    const previousCompletion = completion(previous);
+    const done = (!revised && previousCompletion) || (completeAttempt ? result : previousCompletion);
     data.assessments[id] = {
       first: !revised && previous?.first || result,
       latest: result,
-      firstCompleted: (!revised && firstCompleted(previous)) || (finished(result) ? result : null),
+      firstCompleted: (!revised && firstCompleted(previous)) || (completeAttempt ? result : null),
       completion: done ? completionScore(done) : null,
       attempts: (revised ? 0 : previous?.attempts || 0) + 1,
       history,
+      ...(id === 'pretest' ? { answersReviewed: previous ? previous.answersReviewed : false } : {}),
     };
     write();
   }
-  function canOpen(id) {
-    return !chapters.includes(id) || Boolean(read().assessments.pretest);
-  }
-  function entry(id) {
-    const data = read();
-    if (!data.assessments.pretest) return 'pretest.html';
+  function entry(id, data) {
     return `${id}.html${data.visits[id] ? `#${data.visits[id]}` : ''}`;
+  }
+  function nextTask(data) {
+    if (!data.assessments.pretest && !data.pretestSkipped && !startedLearning(data))
+      return ['pretest.html', 'Start the quick check →'];
+
+    const unfinished = chapters.filter(id => !completion(data.assessments[id]));
+    if (!unfinished.length) return completion(data.assessments.capstone)
+      ? ['summary.html', 'View progress & calibration →']
+      : ['capstone.html', 'Open the final label check →'];
+    if (!data.readSteps?.[introduction]?.includes('read-basics') && !startedChapters(data))
+      return ['label-basics.html', 'Read the introduction →'];
+
+    const last = data.lastVisit?.chapter;
+    const lastIndex = chapters.indexOf(last);
+    const next = unfinished.includes(last) ? last
+      : unfinished.find(id => chapters.indexOf(id) > lastIndex) || unfinished[0];
+    const number = String(chapters.indexOf(next) + 1).padStart(2, '0');
+    return [entry(next, data), `${data.visits[next] ? 'Continue' : 'Start'} Chapter ${number} →`];
   }
   function render() {
     const data = read();
-    const current = chapters.includes(data.lastVisit?.chapter) ? data.lastVisit.chapter : 'preservatives';
-    document.querySelectorAll('[data-basics-next]').forEach(link => {
-      const ready = canOpen('preservatives');
-      link.href = ready ? 'preservatives.html' : 'pretest.html';
-      link.textContent = ready ? 'Continue to Chapter 01: Preservatives →' : 'Take the quick check first →';
-    });
     document.querySelectorAll('[data-resume-link]').forEach(link => {
-      link.href = entry(current);
-      const number = String(chapters.indexOf(current) + 1).padStart(2, '0');
-      link.textContent = data.assessments.pretest ? `Continue Chapter ${number} →` : 'Start quick check →';
+      [link.href, link.textContent] = nextTask(data);
     });
     document.querySelectorAll('[data-chapter-entry]').forEach(link => {
       const id = link.dataset.chapterEntry;
-      link.href = entry(id);
-      link.textContent = data.assessments[id] ? 'Revisit chapter' : canOpen(id) ? 'Open chapter' : 'Take the quick check first';
+      link.href = entry(id, data);
+      link.textContent = completion(data.assessments[id]) ? 'Revisit chapter'
+        : data.visits[id] ? 'Continue chapter' : 'Open chapter';
     });
     document.querySelectorAll('[data-chapter-status]').forEach(label => {
       const id = label.dataset.chapterStatus;
@@ -88,16 +120,19 @@
       if (item) item.dataset.learningState = done ? 'completed'
         : result ? 'ended' : data.visits[id] ? 'in-progress' : 'ready';
       label.textContent = done ? `Completed · ${done.earned}/${done.total}`
-        : result ? 'Ended early' : canOpen(id) ? 'Ready to start' : 'Not started';
+        : result ? 'Ended early' : data.visits[id] ? 'In progress' : 'Not started';
     });
     document.querySelectorAll('[data-progress-note]').forEach(note => {
       note.textContent = !storage ? 'Browser storage is blocked. Progress cannot be saved between pages. Allow site storage to keep your results.' : !persistent ? 'Progress is saved for this tab only. Allow local storage to keep it after closing the browser.' : 'Your progress is saved in this browser.';
     });
     const summary = document.getElementById('course-progress-summary');
     if (summary) {
-      const baseline = firstCompleted(data.assessments.pretest);
+      const startingScore = baseline(data);
       const count = chapters.filter(id => completion(data.assessments[id])).length;
-      summary.textContent = baseline ? `First quick check: ${baseline.earned}/${baseline.total}. ${count} of ${chapters.length} available chapters completed.` : 'Nine short questions before you begin. No time limit and no pass mark.';
+      const chapterCount = `${count} of ${chapters.length} chapters completed.`;
+      summary.textContent = startingScore ? `Starting score: ${startingScore.earned}/${startingScore.total}. ${chapterCount}`
+        : data.assessments.pretest || data.pretestSkipped || startedLearning(data)
+          ? chapterCount : 'Nine short questions before you begin. No time limit and no pass mark.';
     }
   }
   function countRatings(ratings, attempt) {
@@ -119,7 +154,19 @@
     return ratings;
   }
   window.LabelNotesProgress = {
-    read, complete, canOpen, firstCompleted, practiceRatings,
+    read, complete, firstCompleted, practiceRatings, baseline, canEstablishBaseline,
+    skipPretest() {
+      const data = read();
+      if (data.pretestSkipped) return;
+      data.pretestSkipped = true;
+      write();
+    },
+    reviewPretestAnswers() {
+      const record = read().assessments.pretest;
+      if (!record || record.answersReviewed === true) return;
+      record.answersReviewed = true;
+      write();
+    },
     saveWarmup(chapter, question, answer) {
       const data = read();
       data.warmups[chapter] ||= {};
@@ -149,11 +196,14 @@
       data.readSteps[chapter].push(section);
       write();
     },
-    visit(chapter, section) { const data = read(); data.visits[chapter] = section; data.lastVisit = { chapter, section }; write(); }
+    visit(chapter, section) {
+      const data = read();
+      data.visits[chapter] = section;
+      if (chapters.includes(chapter) && !completion(data.assessments[chapter])) data.lastVisit = { chapter, section };
+      write();
+    },
   };
   render();
-  const chapter = document.body.dataset.chapter;
-  if (chapter && storage && !canOpen(chapter)) location.replace(entry(chapter));
   window.addEventListener('pageshow', render);
   window.addEventListener('storage', render);
 })();

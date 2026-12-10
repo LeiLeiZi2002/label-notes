@@ -28,10 +28,9 @@
   function checkSummary(data, id) {
     const record = data.assessments[id];
     const version = course[id].assessmentVersion || banks[id]?.version;
-    const status = !record ? 'Not started'
+    const status = !record ? (id === 'pretest' && data.pretestSkipped ? 'Skipped' : 'Not started')
       : version && record.latest.assessmentVersion !== version ? 'Earlier version'
-      : record.latest.finishReason === 'ended-early' || !progress.firstCompleted(record) ? 'Ended early'
-      : 'Completed';
+      : record.completion || progress.firstCompleted(record) ? 'Completed' : 'Ended early';
     return { first: score(record?.first), latest: score(record?.latest), status };
   }
 
@@ -97,9 +96,7 @@
       const link = el('a', 'Open a practice exercise');
       link.className = 'secondary-link';
       link.href = 'preservatives.html#check-understanding';
-      const message = progress.canOpen('preservatives')
-        ? 'Rate how sure you are during a practice exercise to see how your confidence matches your answers.'
-        : 'Take the quick check first, then rate how sure you are during a practice exercise.';
+      const message = 'Rate how sure you are during a practice exercise to see how your confidence matches your answers.';
       empty.append(el('p', message), link);
       host.append(empty);
       return;

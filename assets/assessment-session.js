@@ -2,7 +2,8 @@
 (() => {
   // 题目已调整；旧答案不沿用于本套题。
   const id = document.body.dataset.assessment || 'preservatives';
-  const key = `label-notes-check-${id}-v5`;
+  const sessionKey = id => `label-notes-check-${id}-v5`;
+  const key = sessionKey(id);
   const activeKey = 'label-notes-active-check-v4';
   let memory = null;
   const store = {
@@ -22,9 +23,14 @@
   };
   window.LabelNotesAssessment = store;
   function returnToAttempt() {
-    let attempt;
-    try { attempt = JSON.parse(sessionStorage.getItem(activeKey) || 'null'); } catch {}
-    if (attempt && attempt.page !== location.pathname.split('/').pop()) location.replace(new URL(attempt.page, location.href));
+    try {
+      const attempt = JSON.parse(sessionStorage.getItem(activeKey) || 'null');
+      if (!attempt) return;
+      const saved = JSON.parse(sessionStorage.getItem(sessionKey(attempt.id)) || 'null');
+      if (saved?.status !== 'active') sessionStorage.removeItem(activeKey);
+      else if (attempt.id !== 'pretest' && attempt.page !== location.pathname.split('/').pop())
+        location.replace(new URL(attempt.page, location.href));
+    } catch { /* Storage can be unavailable when moving between pages. */ }
   }
   returnToAttempt();
   window.addEventListener('pageshow', returnToAttempt);

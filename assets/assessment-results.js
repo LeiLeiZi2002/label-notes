@@ -23,7 +23,7 @@
   }
 
   function currentAttempt(data, id) {
-    const attempt = progress.firstCompleted(data.assessments[id]);
+    const attempt = id === 'pretest' ? progress.baseline(data) : progress.firstCompleted(data.assessments[id]);
     return attempt?.assessmentVersion === course[id].assessmentVersion ? attempt : null;
   }
 
@@ -37,7 +37,7 @@
       return;
     }
     if (!before) {
-      host.textContent = 'The comparison needs a complete result from the current quick check.';
+      host.textContent = 'A before-and-after comparison needs a complete quick check taken before the lessons.';
       return;
     }
     if (before.submittedAt > (after.startedAt ?? after.submittedAt)) {

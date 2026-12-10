@@ -6,6 +6,7 @@
   const id = document.body.dataset.assessment || 'preservatives',
     bank = window.LabelNotesBanks[id],
     config = window.LabelNotesCourse[id];
+  const isPretest = id === 'pretest';
   const unit = id === 'pretest' ? 'Question' : id === 'capstone' ? 'Station' : 'Group';
   const blocks = bank.blocks.filter((b) => b.set === (id === 'pretest' ? 'pretest' : 'chapter-check'));
   const questions = blocks.flatMap((b) =>
@@ -199,15 +200,17 @@
     const savedText = $('saved-result');
     scoreText.textContent = `${earned} / ${total}`;
     savedText.textContent = `First attempt · ${initial?.earned ?? earned} / ${initial?.total ?? total}`;
-    $('result-summary').textContent = id === 'pretest'
-      ? 'Here is your starting point. Follow a review link to begin learning.'
+    const baseline = progress?.baseline();
+    $('result-summary').textContent = isPretest
+      ? incomplete ? 'You can continue the course. This incomplete check does not count as your starting score.'
+        : baseline?.submittedAt === state.submittedAt ? 'Here is your starting point. Continue to the introduction.'
+          : 'This attempt counts as practice. Continue to the introduction.'
       : 'See how you did in each area, then revisit the questions below.';
     results.querySelector('[data-objectives]')?.remove();
     (results.querySelector('.capstone-score-details') || results.querySelector('.result-overview'))?.remove();
     const summary = E.el('div', undefined, 'goal-results');
     const allObjectives = Object.values(window.LabelNotesCourse).flatMap((c) => c.objectives || []);
     const objectives = config.objectives || allObjectives.filter((o) => outcomes.some((r) => r.objective === o.id));
-    const baseline = progress?.firstCompleted(progress.read().assessments.pretest);
     const totals = (rows) => ({
       earned: Number(rows.reduce((n, r) => n + r.earned, 0).toFixed(2)),
       total: rows.reduce((n, r) => n + r.total, 0),
@@ -267,6 +270,9 @@
       const points = totals(grades);
       const d = E.el('details', undefined, 'result-item');
       d.append(E.el('summary', `${index + 1}. ${block.title} · ${points.earned}/${points.total}`));
+      if (isPretest) d.addEventListener('toggle', () => {
+        if (d.open) progress?.reviewPretestAnswers();
+      });
       if (block.intro) d.append(E.html('div', block.intro, 'question-context'));
       const material = [block.product, ...(block.products || [])].filter(Boolean);
       if (material.length) {
@@ -331,6 +337,10 @@
     if (duration && state.status === 'active') interval = setInterval(clock, 1000);
   }
   $('start-assessment').disabled = false;
+  document.querySelector('[data-skip-pretest]')?.addEventListener('click', () => {
+    progress?.skipPretest();
+    store.write(null);
+  });
   $('start-assessment').addEventListener('click', () => {
     const now = Date.now(),
       retry = Boolean(progress?.read().assessments[id]);
@@ -344,6 +354,7 @@
       pageIndex: 0,
       order: E.orderFor(blocks, questions, retry),
     };
+    if (isPretest) state.baselineCandidate = progress?.canEstablishBaseline() === true;
     confirmIncomplete = false;
     $('submission-note').textContent = '';
     reviewUnanswered.hidden = true;
@@ -400,6 +411,7 @@
   $('continue-attempt').addEventListener('click', () => $('end-dialog').close());
   $('confirm-end').addEventListener('click', () => finish('end'));
   $('retry-assessment').addEventListener('click', () => {
+    if (isPretest && $('result-details').querySelector('details[open]')) progress?.reviewPretestAnswers();
     state = null;
     store.write(null);
     results.hidden = true;
