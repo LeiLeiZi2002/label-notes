@@ -309,7 +309,7 @@ window.LabelNotesBanks["capstone"] = {
     },
     {
       "id": "cap-06",
-      "objective": "C4",
+      "objective": "F4",
       "stem": "Kraft Heinz calls this mix “Sugar-Sweetened.” Which reading fits its ingredient list?",
       "points": 1,
       "cognitiveLevel": "evaluate",
