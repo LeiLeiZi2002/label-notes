@@ -32,8 +32,20 @@
   const finished = (attempt) => attempt?.finishReason === 'submit' && attempt.outcomes?.length
     && attempt.outcomes.every((outcome) => outcome.answered);
   const firstCompleted = record => record?.firstCompleted || [record?.first, record?.latest].find(finished);
+  const completedVersions = record => [...(record?.history || []), record].map(firstCompleted).filter(finished);
+  const firstCompleteScore = record => completedVersions(record)[0];
   const completion = record => record?.completion || firstCompleted(record);
   const completionScore = ({ earned, total }) => ({ earned, total });
+  function isPostCourseAttempt(attempt, data = read()) {
+    if (!finished(attempt) || !Number.isFinite(attempt.startedAt)) return false;
+    return chapters.every(id => completedVersions(data.assessments[id]).some(first =>
+      Number.isFinite(first.submittedAt) && first.submittedAt <= attempt.startedAt));
+  }
+  function firstPostCourse(data = read()) {
+    const record = data.assessments.capstone;
+    return [firstCompleted(record), record?.firstPostCourse, record?.latest]
+      .find(attempt => isPostCourseAttempt(attempt, data)) ?? null;
+  }
   function baseline(data = read()) {
     const record = data.assessments.pretest;
     return [record, ...(record?.history || [])].map(firstCompleted)
@@ -69,13 +81,19 @@
     }
     const previousCompletion = completion(previous);
     const done = (!revised && previousCompletion) || (completeAttempt ? result : previousCompletion);
+    const firstFull = (!revised && firstCompleted(previous)) || (completeAttempt ? result : null);
+    // Keep the eligible final attempt only if the ordinary first complete record is earlier.
+    const postCourse = id === 'capstone' && !isPostCourseAttempt(firstFull, data)
+      ? (!revised && firstPostCourse(data)) || (isPostCourseAttempt(result, data) ? result : null)
+      : null;
     data.assessments[id] = {
       first: !revised && previous?.first || result,
       latest: result,
-      firstCompleted: (!revised && firstCompleted(previous)) || (completeAttempt ? result : null),
+      firstCompleted: firstFull,
       completion: done ? completionScore(done) : null,
       attempts: (revised ? 0 : previous?.attempts || 0) + 1,
       history,
+      ...(postCourse ? { firstPostCourse: postCourse } : {}),
       ...(id === 'pretest' ? { answersReviewed: previous ? previous.answersReviewed : false } : {}),
     };
     write();
@@ -154,7 +172,8 @@
     return ratings;
   }
   window.LabelNotesProgress = {
-    read, complete, firstCompleted, practiceRatings, baseline, canEstablishBaseline,
+    read, complete, firstCompleted, firstCompleteScore, firstPostCourse, isPostCourseAttempt,
+    practiceRatings, baseline, canEstablishBaseline,
     reviewPretestAnswers() {
       const record = read().assessments.pretest;
       if (!record || record.answersReviewed === true) return;

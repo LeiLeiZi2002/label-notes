@@ -1,14 +1,9 @@
-/* Compare the first complete attempts on the paired nine-item checks. */
+/* Compare the starting score with the first complete final check taken after the chapters. */
 (() => {
   const progress = window.LabelNotesProgress;
   const course = window.LabelNotesCourse;
   const dimensions = window.LabelNotesDimensions;
-  const reviews = [
-    ['texture.html#read-label', 'Read a food label'],
-    ['antioxidants.html#evidence-edta', 'Review ingredient functions'],
-    ['sweeteners-flavors.html#evidence-natural-claim', 'Review label claims'],
-  ];
-  const note = 'These nine-item checks summarize your starting point and post-course performance on unfamiliar labels; they are a learning check, not a formal certification.';
+  const note = 'These checks use different questions and contexts. The scores are intended for reflection, not as a standardized measure of improvement.';
 
   function scores(attempt) {
     if (!attempt?.outcomes) return null;
@@ -23,69 +18,51 @@
   }
 
   function currentAttempt(data, id) {
-    const attempt = id === 'pretest' ? progress.baseline(data) : progress.firstCompleted(data.assessments[id]);
+    const attempt = id === 'pretest' ? progress.baseline(data) : progress.firstPostCourse(data);
     return attempt?.assessmentVersion === course[id].assessmentVersion ? attempt : null;
   }
 
-  function renderComparison(host, data) {
+  function renderComparison(host, data, viewedAttempt) {
     host.replaceChildren();
-    host.classList.remove('has-comparison');
+    host.hidden = true;
     const before = currentAttempt(data, 'pretest');
     const after = currentAttempt(data, 'capstone');
-    if (!after) {
-      host.textContent = 'Finish the final label check to see the comparison.';
-      return;
-    }
-    if (!before) {
-      host.textContent = 'A before-and-after comparison needs a complete quick check taken before the lessons.';
-      return;
-    }
-    if (before.submittedAt > (after.startedAt ?? after.submittedAt)) {
-      host.textContent = 'The quick check was completed after the final label check started.';
-      return;
-    }
+    if (!before || !after || before.submittedAt > after.startedAt) return;
+    if (viewedAttempt && !progress.isPostCourseAttempt(viewedAttempt, data)) return;
 
     const prior = scores(before);
     const final = scores(after);
-    const list = document.createElement('dl');
-    list.className = 'course-score-comparison';
-    dimensions.forEach(({ title }, index) => {
-      const area = document.createElement('div');
-      const name = document.createElement('dt');
-      name.textContent = title;
-      const change = document.createElement('dd');
-      const scoresText = document.createElement('strong');
-      scoresText.className = 'comparison-numbers';
-      scoresText.textContent = `${prior[index].earned} / ${prior[index].total} → ${final[index].earned} / ${final[index].total}`;
-      const pair = document.createElement('div');
-      pair.className = 'comparison-bars';
-      pair.setAttribute('aria-hidden', 'true');
-      for (const score of [prior[index], final[index]]) {
-        const bar = document.createElement('progress');
-        bar.max = score.total || 1;
-        bar.value = score.earned;
-        pair.append(bar);
-      }
-      const delta = final[index].earned - prior[index].earned;
-      const difference = document.createElement('span');
-      difference.textContent = `${delta > 0 ? '+' : ''}${delta} ${Math.abs(delta) === 1 ? 'point' : 'points'}`;
-      const review = document.createElement('a');
-      review.className = 'text-link';
-      [review.href, review.textContent] = reviews[index];
-      change.append(scoresText, pair, difference, review);
-      area.append(name, change);
-      list.append(area);
-    });
+    if ([...prior, ...final].some(score => score.total !== 3)) return;
+
     const heading = document.createElement('h2');
-    heading.textContent = 'Before and after';
-    const description = document.createElement('p');
-    description.textContent = 'Before → Now · First complete attempt on each check';
+    heading.textContent = 'Check scores side by side';
+    const table = document.createElement('table');
+    table.className = 'course-score-comparison';
+    table.setAttribute('aria-label', heading.textContent);
+    table.createCaption().textContent = 'Starting quick check and first complete final check after the five chapters.';
+    const headers = table.createTHead().insertRow();
+    for (const label of ['Learning dimension', 'Quick check', 'Final label check']) {
+      const cell = document.createElement('th');
+      cell.scope = 'col';
+      cell.textContent = label;
+      headers.append(cell);
+    }
+    const body = table.createTBody();
+    prior.forEach((previous, index) => {
+      const row = body.insertRow();
+      const name = document.createElement('th');
+      name.scope = 'row';
+      name.textContent = previous.title;
+      row.append(name);
+      for (const score of [previous, final[index]]) {
+        row.insertCell().textContent = score.earned + '/' + score.total;
+      }
+    });
     const caveat = document.createElement('p');
     caveat.className = 'source-note';
     caveat.textContent = note;
-    host.classList.add('has-comparison');
-    host.append(heading, description, list, caveat);
-    return true;
+    host.append(heading, table, caveat);
+    host.hidden = false;
   }
 
   window.LabelNotesResults = { scores, currentAttempt, renderComparison };

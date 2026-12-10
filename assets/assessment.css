@@ -52,6 +52,7 @@
 .submission-note { padding: 15px 0 25px; color: var(--muted); }
 .result-score, #saved-result { font: 14px/1.5 var(--sans); color: var(--muted); margin-block: 8px; }
 .exam-results > .result-score, .exam-results > #saved-result { margin-top: 8px; }
+.exam-results > #result-summary { margin-block: 14px 24px; }
 .result-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 14px; margin-block: 26px; }
 .result-item { border-top: 1px solid var(--rule); padding-block: 20px; }
 .result-item summary { cursor: pointer; font-size: 19px; font-weight: 600; }
@@ -76,7 +77,6 @@
 .dimension-result progress::-webkit-progress-value { background: var(--ink); }
 .dimension-result progress::-moz-progress-bar { background: var(--ink); }
 .dimension-status { font-size: 15px; font-weight: 600; }
-.baseline-record { font-size: 14px; color: var(--muted); margin-top: 6px; }
 .objective-breakdown { margin-top: 16px; border-top: 1px solid var(--rule); padding-top: 14px; }
 .objective-breakdown summary { font-size: 15px; cursor: pointer; }
 .objective-breakdown .objective-result { padding: 16px 0; font-size: 16px; }

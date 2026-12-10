@@ -7,6 +7,7 @@
     bank = window.LabelNotesBanks[id],
     config = window.LabelNotesCourse[id];
   const isPretest = id === 'pretest';
+  const isCapstone = id === 'capstone';
   const unit = id === 'pretest' ? 'Question' : id === 'capstone' ? 'Station' : 'Group';
   const blocks = bank.blocks.filter((b) => b.set === (id === 'pretest' ? 'pretest' : 'chapter-check'));
   const questions = blocks.flatMap((b) =>
@@ -192,22 +193,28 @@
       });
       hasFinished = false;
     }
-    const initial = progress?.read().assessments[id]?.first;
+    const data = progress.read();
+    const firstFull = progress.firstCompleteScore(data.assessments[id]);
     const incomplete = outcomes.some((outcome) => !outcome.answered);
     results.querySelector(':scope > .eyebrow').textContent = incomplete ? 'Ended early'
       : id === 'pretest' ? 'Quick check complete' : id === 'capstone' ? 'Final label check complete' : 'Chapter check complete';
     const scoreText = $('result-score');
     const savedText = $('saved-result');
     scoreText.textContent = `${earned} / ${total}`;
-    savedText.textContent = `First attempt · ${initial?.earned ?? earned} / ${initial?.total ?? total}`;
-    const baseline = progress?.baseline();
+    savedText.hidden = !firstFull || (firstFull.earned === earned && firstFull.total === total);
+    if (firstFull) {
+      const versionNote = firstFull.assessmentVersion === bank.version ? '' : ' · Earlier version';
+      savedText.textContent = `First complete · ${firstFull.earned} / ${firstFull.total}${versionNote}`;
+    }
+    const baseline = isPretest ? progress.baseline(data) : null;
     $('result-summary').textContent = isPretest
       ? incomplete ? 'You can continue the course. This incomplete check does not count as your starting score.'
         : baseline?.submittedAt === state.submittedAt ? 'Here is your starting point. Continue to the introduction.'
           : 'This attempt counts as practice. Continue to the introduction.'
-      : 'See how you did in each area, then revisit the questions below.';
+      : isCapstone ? 'Review how you applied what you learned to three unfamiliar food labels.'
+        : 'See how you did in each area, then revisit the questions below.';
     results.querySelector('[data-objectives]')?.remove();
-    (results.querySelector('.capstone-score-details') || results.querySelector('.result-overview'))?.remove();
+    results.querySelector('.result-overview')?.remove();
     const summary = E.el('div', undefined, 'goal-results');
     const allObjectives = Object.values(window.LabelNotesCourse).flatMap((c) => c.objectives || []);
     const objectives = config.objectives || allObjectives.filter((o) => outcomes.some((r) => r.objective === o.id));
@@ -220,7 +227,6 @@
       const ids = goals.map((o) => o.id);
       const rows = outcomes.filter((r) => ids.includes(r.objective));
       const { earned: e, total: t } = totals(rows);
-      const status = E.status(e, t, config.thresholds);
       const card = E.el('section', undefined, 'dimension-result');
       const heading = E.el('div', undefined, 'dimension-heading');
       heading.append(E.el('h2', dimension.title), E.el('strong', `${e} / ${t}`));
@@ -229,17 +235,17 @@
       meter.max = t || 1;
       meter.value = e;
       meter.setAttribute('aria-label', `${dimension.title}: ${e} out of ${t}`);
-      card.append(meter, E.el('p', status, 'dimension-status'));
-      if (config.objectives?.length && t && baseline?.assessmentVersion === window.LabelNotesCourse.pretest.assessmentVersion) {
-        const earlier = totals(baseline.outcomes.filter((row) => dimension.objectives.includes(row.objective)));
-        if (earlier.total) card.append(E.el('p', `Before → Now · ${Math.round(earlier.earned / earlier.total * 100)}% → ${Math.round(e / t * 100)}%`, 'baseline-record'));
-      }
+      card.append(meter);
+      if (!isCapstone && rows.filter((row) => row.answered).length > 1)
+        card.append(E.el('p', E.status(e, t, config.thresholds), 'dimension-status'));
       const detail = E.el('details', undefined, 'objective-breakdown');
       detail.append(E.el('summary', 'Learning goals & review links'));
       goals.forEach((o) => {
-        const score = totals(outcomes.filter((r) => r.objective === o.id));
+        const items = rows.filter((r) => r.objective === o.id);
+        const score = totals(items);
+        const scoreLabel = score.total ? `${score.earned}/${score.total}${items.length === 1 ? ' · 1 question' : ''}` : 'Not assessed';
         const row = E.el('div', undefined, 'objective-result');
-        row.append(E.el('strong', `${o.id} · ${score.total ? `${score.earned}/${score.total}` : 'Not assessed'}`), E.el('p', o.text));
+        row.append(E.el('strong', `${o.id} · ${scoreLabel}`), E.el('p', o.text));
         const link = E.el('a', 'Review this part of the lesson', 'text-link');
         const [chapter] = Object.entries(window.LabelNotesCourse).find(([, course]) => course.objectives?.includes(o));
         link.href = chapter + '.html#' + o.sections[0];
@@ -251,19 +257,9 @@
     });
     const overview = E.el('div', undefined, 'result-overview');
     const scoreCard = E.el('div', undefined, 'result-overview-score');
-    scoreCard.append(E.el('p', 'Total score', 'eyebrow'), scoreText, savedText);
+    scoreCard.append(E.el('p', 'Total score', 'eyebrow'), scoreText);
     overview.append(scoreCard, summary);
-    const comparison = results.querySelector('[data-before-after]');
-    if (comparison) {
-      const comparable = window.LabelNotesResults.renderComparison(comparison, progress.read());
-      const progressLink = results.querySelector('.capstone-progress-link');
-      let scoreSection = overview;
-      if (comparable) {
-        scoreSection = E.el('details', undefined, 'capstone-score-details');
-        scoreSection.append(E.el('summary', 'Scores and learning goals'), overview);
-      }
-      $('results-title').after($('result-summary'), comparison, progressLink, scoreSection);
-    } else $('results-title').after($('result-summary'), overview);
+    $('results-title').after(overview, $('result-summary'));
     $('result-details').replaceChildren(...blocks.map((block, index) => {
       const qs = block.questionIds.map((qid) => questions.find((q) => q.id === qid));
       const grades = qs.map((q) => E.grade(q, state.answers[q.id]));
@@ -301,6 +297,12 @@
     }));
     results.querySelector('.warmup-recap')?.remove();
     window.LabelNotesWarmup?.appendRecap(results);
+    const comparison = results.querySelector('[data-before-after]');
+    if (comparison) {
+      window.LabelNotesResults.renderComparison(comparison, data, { ...state, outcomes });
+      results.append(comparison, results.querySelector('.capstone-progress-link'));
+    }
+    results.append(savedText, results.querySelector(':scope > .result-actions'));
     $('results-title').focus();
     window.scrollTo({ top: 0, behavior: 'instant' });
   }

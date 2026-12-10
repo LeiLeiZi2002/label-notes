@@ -22,16 +22,34 @@
     if (text !== undefined) node.textContent = text;
     return node;
   };
-  const score = (attempt) => attempt ? { earned: attempt.earned, total: attempt.total } : null;
   const scoreText = (attempt) => attempt ? `${attempt.earned}/${attempt.total}` : '—';
+  const endedEarly = attempt => attempt?.finishReason === 'ended-early'
+    || Boolean(attempt?.outcomes?.some(outcome => !outcome.answered));
+  const score = (attempt, version) => attempt ? {
+    earned: attempt.earned,
+    total: attempt.total,
+    endedEarly: endedEarly(attempt),
+    earlierVersion: Boolean(version && attempt.assessmentVersion !== version),
+  } : null;
 
   function checkSummary(data, id) {
     const record = data.assessments[id];
     const version = course[id].assessmentVersion || banks[id]?.version;
+    const firstFull = progress.firstCompleteScore(record);
+    const latest = score(record?.latest, version);
     const status = !record ? (id === 'pretest' && data.pretestSkipped ? 'Skipped' : 'Not started')
-      : version && record.latest.assessmentVersion !== version ? 'Earlier version'
-      : record.completion || progress.firstCompleted(record) ? 'Completed' : 'Ended early';
-    return { first: score(record?.first), latest: score(record?.latest), status };
+      : firstFull || record.completion ? 'Completed' : latest?.endedEarly ? 'Ended early' : 'Incomplete';
+    return { firstComplete: score(firstFull, version), latest, status };
+  }
+
+  function scoreCell(attempt) {
+    const cell = el('td', scoreText(attempt));
+    for (const label of [attempt?.endedEarly && 'Ended early', attempt?.earlierVersion && 'Earlier version'].filter(Boolean)) {
+      const note = el('small', label);
+      note.className = 'score-note';
+      cell.append(note);
+    }
+    return cell;
   }
 
   function scoreRow(data, id, label, href) {
@@ -47,7 +65,8 @@
       details.className = 'score-history';
       details.append(el('summary', 'Earlier versions'));
       [...history].reverse().forEach((record) => {
-        details.append(el('p', `First ${scoreText(record.first)} · Latest ${scoreText(record.latest)}`));
+        const latest = `${scoreText(record.latest)}${endedEarly(record.latest) ? ' (ended early)' : ''}`;
+        details.append(el('p', `First complete ${scoreText(progress.firstCompleted(record))} · Latest ${latest}`));
       });
       name.append(details);
     }
@@ -57,7 +76,7 @@
     status.dataset.status = assessment.status;
     const statusCell = el('td');
     statusCell.append(status);
-    row.append(name, el('td', scoreText(assessment.first)), el('td', scoreText(assessment.latest)), statusCell);
+    row.append(name, scoreCell(assessment.firstComplete), scoreCell(assessment.latest), statusCell);
     return row;
   }
 
@@ -105,7 +124,7 @@
     list.className = 'confidence-metrics';
     for (const [key, label, subtitle] of [
       ['sureRight', 'Sure & right', 'Correct with confidence'],
-      ['sureMissed', 'Sure & missed', 'Worth a second look'],
+      ['sureMissed', 'Sure & missed', 'Past practice attempts'],
       ['guessRight', 'Guessing & right', 'Check your reasoning'],
     ]) {
       const card = el('div');
@@ -126,7 +145,7 @@
         row.append(link);
         list.append(row);
       });
-      const heading = el('h3', 'Questions to revisit');
+      const heading = el('h3', 'Questions you previously missed while sure');
       heading.className = 'confidence-review-heading';
       host.append(heading, list);
     }
@@ -137,7 +156,7 @@
     const after = results.currentAttempt(data, 'capstone');
     const { counts } = calibration(data);
     return {
-      version: 1,
+      version: 2,
       pretest: before ? {
         dimensions: results.scores(before),
         notSure: before.outcomes.filter((outcome) => outcome.uncertain).length,

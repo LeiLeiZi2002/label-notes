@@ -4,7 +4,7 @@
   --course-card-padding: clamp(20px, 2.3vw, 24px);
   font-variant-numeric: tabular-nums;
 }
-.course-page :is(.rule-number, .comparison-numbers, .exam-facts strong, .confidence-metrics strong, .result-score, .dimension-heading strong) { font-variant-numeric: tabular-nums; }
+.course-page :is(.rule-number, .exam-facts strong, .confidence-metrics strong, .result-score, .dimension-heading strong) { font-variant-numeric: tabular-nums; }
 .course-page .lesson-main :is(p, figcaption) { max-width: 64ch; }
 .course-page .lesson-main p:not(.eyebrow, .part-label, .result-score) { line-height: 1.625; }
 
@@ -118,32 +118,18 @@
 .station-question-label { color: var(--muted); }
 [data-assessment="capstone"] .capstone-progress-link { margin: 14px 0 0; }
 .capstone-progress-link a { width: fit-content; }
-.capstone-score-details { margin-top: var(--course-section-space); padding-top: 14px; border-top: 1px solid var(--rule); }
-.capstone-score-details summary { cursor: pointer; font-weight: 600; }
-[data-assessment="capstone"] #result-details { margin-top: var(--course-section-space); }
-
-.course-page [data-before-after] { margin-top: var(--course-section-space); }
-.course-page [data-before-after].has-comparison {
-  padding: var(--course-card-padding);
-  border: 1px solid var(--rule);
-  border-top: 2px solid var(--ink);
-  background: var(--surface);
-}
+.course-page [data-before-after] { margin-block: 28px; max-width: 760px; border-top: 1px solid var(--rule); padding-top: 16px; }
 .course-page [data-before-after] > h2 { font: clamp(26px, 3vw, 34px)/1.2 var(--serif); }
-.course-page .course-score-comparison { gap: 18px; }
-.course-page .course-score-comparison dt { min-height: 2.7em; line-height: 1.35; }
-.course-page .course-score-comparison dd strong { font: clamp(23px, 2.65vw, 37px)/1.2 var(--serif); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.comparison-bars { display: grid; gap: 3px; margin-block: 3px 6px; }
-.comparison-bars progress { appearance: none; width: 100%; height: 2px; border: 0; background: var(--rule); color: var(--ink); }
-.comparison-bars progress::-webkit-progress-bar { background: var(--rule); }
-.comparison-bars progress::-webkit-progress-value { background: var(--ink); }
-.comparison-bars progress::-moz-progress-bar { background: var(--ink); }
-.comparison-bars progress:first-child { opacity: .5; }
-.course-page [data-before-after] > .source-note { max-width: 64ch; margin-top: 18px; }
+.course-score-comparison { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: .94rem; line-height: 1.4; }
+.course-score-comparison caption { text-align: left; color: var(--muted); font-size: .85rem; padding-block: 4px 10px; }
+.course-score-comparison :is(th, td) { padding: 9px clamp(4px, 1vw, 12px); border-bottom: 1px solid var(--rule); text-align: right; }
+.course-score-comparison th:first-child { width: 44%; text-align: left; }
+.course-score-comparison thead { color: var(--muted); font-size: .85rem; }
+.course-score-comparison tbody th { font-weight: 600; }
+.course-page [data-before-after] > .source-note { max-width: 64ch; margin-top: 12px; }
 @media (max-width: 720px) {
-  .rule-grid, .basics-label-study, .course-page .course-score-comparison { grid-template-columns: minmax(0, 1fr); }
+  .rule-grid, .basics-label-study { grid-template-columns: minmax(0, 1fr); }
   .rule-grid { grid-auto-rows: auto; gap: 12px; }
-  .course-page .course-score-comparison dt { min-height: 0; }
 }
 @media (max-width: 540px) {
   .basics-rule-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
