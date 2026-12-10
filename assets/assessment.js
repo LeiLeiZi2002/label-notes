@@ -337,10 +337,6 @@
     if (duration && state.status === 'active') interval = setInterval(clock, 1000);
   }
   $('start-assessment').disabled = false;
-  document.querySelector('[data-skip-pretest]')?.addEventListener('click', () => {
-    progress?.skipPretest();
-    store.write(null);
-  });
   $('start-assessment').addEventListener('click', () => {
     const now = Date.now(),
       retry = Boolean(progress?.read().assessments[id]);

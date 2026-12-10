@@ -155,12 +155,6 @@
   }
   window.LabelNotesProgress = {
     read, complete, firstCompleted, practiceRatings, baseline, canEstablishBaseline,
-    skipPretest() {
-      const data = read();
-      if (data.pretestSkipped) return;
-      data.pretestSkipped = true;
-      write();
-    },
     reviewPretestAnswers() {
       const record = read().assessments.pretest;
       if (!record || record.answersReviewed === true) return;
@@ -203,7 +197,13 @@
       write();
     },
   };
-  render();
+  const data = read();
+  const skipped = document.body.dataset.chapter === introduction
+    && new URL(location.href).searchParams.get('quick-check') === 'skipped';
+  if (skipped && !data.pretestSkipped) {
+    data.pretestSkipped = true;
+    write();
+  } else render();
   window.addEventListener('pageshow', render);
   window.addEventListener('storage', render);
 })();
