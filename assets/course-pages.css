@@ -118,6 +118,14 @@
 .station-question-label { color: var(--muted); }
 [data-assessment="capstone"] .capstone-progress-link { margin: 14px 0 0; }
 .capstone-progress-link a { width: fit-content; }
+.result-revisit { max-width: 64ch; margin-block: 24px; border-top: 1px solid var(--rule); padding-top: 16px; }
+.result-revisit h2 { font: clamp(24px, 3vw, 30px)/1.2 var(--serif); }
+.result-revisit ul { list-style: none; margin: 0; padding: 0; }
+.result-revisit li { padding-block: 12px; }
+.result-revisit li + li { border-top: 1px solid var(--rule); }
+.result-revisit h3 { font: 650 1rem/1.4 var(--sans); margin: 0; }
+.result-revisit p { margin: 4px 0; }
+.result-revisit a { display: inline-flex; align-items: center; min-height: 36px; }
 .course-page [data-before-after] { margin-block: 28px; max-width: 760px; border-top: 1px solid var(--rule); padding-top: 16px; }
 .course-page [data-before-after] > h2 { font: clamp(26px, 3vw, 34px)/1.2 var(--serif); }
 .course-score-comparison { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: .94rem; line-height: 1.4; }

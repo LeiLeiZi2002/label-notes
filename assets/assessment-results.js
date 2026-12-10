@@ -1,4 +1,4 @@
-/* Compare the starting score with the first complete final check taken after the chapters. */
+/* Present course-check comparisons and final-check review topics. */
 (() => {
   const progress = window.LabelNotesProgress;
   const course = window.LabelNotesCourse;
@@ -65,5 +65,55 @@
     host.hidden = false;
   }
 
-  window.LabelNotesResults = { scores, currentAttempt, renderComparison };
+  function renderRevisit(host, questions, answers) {
+    const E = window.LabelNotesQuestions;
+    const sources = questions.flatMap(({ review, references }) => [review, ...(references || [])]).filter(Boolean);
+    const byHref = new Map(sources.map((source) => [source.href, source]));
+    const topics = new Map();
+
+    for (const question of questions) {
+      const result = E.grade(question, answers[question.id]);
+      if (!result.answered || result.correct) continue;
+      const options = E.options(question);
+      const selected = options.filter((option) => !option.correct && result.values.includes(option.id));
+      const missed = question.type === 'label-select'
+        ? options.filter((option) => option.correct && !result.values.includes(option.id)) : [];
+      const issue = selected.find((option) => option.reviewHref) || selected[0] || missed[0];
+      const source = byHref.get(issue?.reviewHref) || question.review;
+      if (!source || !issue?.feedback) continue;
+
+      const existing = topics.get(source.href);
+      if (existing) {
+        existing.count += 1;
+        existing.objectives.add(result.objective);
+        continue;
+      }
+      const names = (items) => items.map((option) => option.text).join(', ');
+      const observations = question.type === 'label-select'
+        ? [missed.length && `left out ${names(missed)}`, selected.length && `selected ${names(selected)}`].filter(Boolean)
+        : [];
+      const description = observations.length
+        ? `You ${observations.join(' and ')}. ${issue.feedback}` : issue.feedback;
+      topics.set(source.href, { source, description, count: 1, objectives: new Set([result.objective]) });
+    }
+
+    const priorities = [...topics.values()]
+      .sort((a, b) => b.count - a.count || b.objectives.size - a.objectives.size)
+      .slice(0, 2);
+    const list = host.querySelector('ul');
+    list.replaceChildren(...priorities.map(({ source, description }) => {
+      const title = source.label.replace(/^Read:\s*/i, '');
+      const item = E.el('li');
+      const link = E.el('a', 'Review lesson →', 'text-link');
+      link.href = source.href;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.setAttribute('aria-label', `Review ${title} (opens in a new tab)`);
+      item.append(E.el('h3', title), E.el('p', description), link);
+      return item;
+    }));
+    host.hidden = !priorities.length;
+  }
+
+  window.LabelNotesResults = { scores, currentAttempt, renderComparison, renderRevisit };
 })();

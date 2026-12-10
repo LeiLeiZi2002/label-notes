@@ -51,7 +51,7 @@
     .forEach((host) => (host.textContent = `${blocks.length} ${id === 'capstone' ? 'stations' : id === 'pretest' ? 'questions' : 'question groups'}`));
   $('assessment-timing').textContent = duration
     ? `Time limit: ${config.timeLimitSeconds / 60} minutes. Your saved answers submit automatically when time runs out.`
-    : `No time limit. Suggested time: about ${config.suggestedMinutes} minutes.`;
+    : `${isPretest ? '' : 'No time limit. '}Suggested time: about ${config.suggestedMinutes} minutes.`;
   function lock(value) {
     document.body.dataset.active = String(value);
     document.querySelectorAll('[data-course-link]').forEach((a) => {
@@ -260,6 +260,7 @@
     scoreCard.append(E.el('p', 'Total score', 'eyebrow'), scoreText);
     overview.append(scoreCard, summary);
     $('results-title').after(overview, $('result-summary'));
+    if (isCapstone) window.LabelNotesResults.renderRevisit($('result-revisit'), questions, state.answers);
     $('result-details').replaceChildren(...blocks.map((block, index) => {
       const qs = block.questionIds.map((qid) => questions.find((q) => q.id === qid));
       const grades = qs.map((q) => E.grade(q, state.answers[q.id]));

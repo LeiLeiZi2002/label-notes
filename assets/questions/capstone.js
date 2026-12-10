@@ -90,13 +90,15 @@ window.LabelNotesBanks["capstone"] = {
           "id": "answer-1",
           "text": "Calcium propionate",
           "correct": false,
-          "feedback": "It is listed with sorbic acid to extend freshness. It helps slow mold growth.",
+          "reviewHref": "preservatives.html#evidence-propionate",
+          "feedback": "Calcium propionate helps extend freshness by slowing mold growth.",
           "suffix": ""
         },
         {
           "id": "answer-2",
           "text": "Sorbic acid",
           "correct": false,
+          "reviewHref": "preservatives.html#evidence-propionate",
           "feedback": "It helps limit microbial spoilage in the buns.",
           "suffix": ""
         },
@@ -314,9 +316,9 @@ window.LabelNotesBanks["capstone"] = {
       "points": 1,
       "cognitiveLevel": "evaluate",
       "review": {
-        "href": "sweeteners-flavors.html#evidence-sucralose",
-        "label": "Read: Sucralose",
-        "quote": "A chlorinated derivative of table sugar that stays sweet under heat, making it common in liquid drink mixes, puddings, and sugar-free baked goods."
+        "href": "sweeteners-flavors.html#evidence-sugar-claim",
+        "label": "Read: Sugar wording and sweeteners",
+        "quote": "“Zero Sugar” describes sugars, not whether the product uses sweeteners. Check the ingredient list for names such as aspartame, sucralose, or stevia extract."
       },
       "references": [],
       "type": "single",
@@ -373,7 +375,7 @@ window.LabelNotesBanks["capstone"] = {
           "id": "answer-1",
           "text": "Phosphoric acid",
           "correct": false,
-          "feedback": "It contributes acidity. It is separate from the two antimicrobial preservatives on this list.",
+          "feedback": "Phosphoric acid adds acidity, while benzoate and sorbate help slow microbes.",
           "suffix": ""
         },
         {
@@ -401,6 +403,7 @@ window.LabelNotesBanks["capstone"] = {
           "id": "answer-5",
           "text": "Potassium sorbate",
           "correct": true,
+          "reviewHref": "preservatives.html#evidence-sorbate",
           "feedback": "It helps limit yeasts and other spoilage microbes.",
           "suffix": ""
         },
@@ -408,7 +411,8 @@ window.LabelNotesBanks["capstone"] = {
           "id": "answer-6",
           "text": "Calcium disodium EDTA",
           "correct": false,
-          "feedback": "Its taste-protection role here involves binding trace metals that promote oxidation.",
+          "reviewHref": "antioxidants.html#evidence-edta",
+          "feedback": "EDTA binds metals that speed up oxidation, while benzoate and sorbate slow microbial growth.",
           "suffix": ""
         }
       ],
@@ -432,7 +436,7 @@ window.LabelNotesBanks["capstone"] = {
           "id": "answer-1",
           "text": "It protects taste mainly by slowing the growth of spoilage microbes.",
           "correct": false,
-          "feedback": "That is the main role of benzoate and sorbate here."
+          "feedback": "Benzoate and sorbate slow the growth of spoilage microbes. EDTA binds metals that speed up oxidation."
         },
         {
           "id": "answer-2",
